@@ -1,54 +1,164 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AES Encryption & Decryption</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#101a35,#172b4d);color:#eef3ff;min-height:100vh;padding:28px 16px}
-main{max-width:850px;margin:0 auto}.hero{text-align:center;margin:24px 0 28px}.hero .shield{font-size:42px}.hero h1{margin:10px 0 8px;font-size:clamp(25px,5vw,38px)}.hero p{color:#bdcbe5;margin:0}
-.panel{background:#fff;color:#17233c;border-radius:18px;padding:24px;box-shadow:0 15px 45px #0005}
-label{display:block;font-weight:700;margin:14px 0 8px}textarea{width:100%;min-height:125px;resize:vertical;border:1px solid #cbd5e1;border-radius:10px;padding:13px;font:15px Arial;color:#17233c}
-.buttons{display:flex;gap:12px;flex-wrap:wrap;margin:15px 0}button{border:0;border-radius:9px;padding:12px 18px;font-weight:700;cursor:pointer;background:#2458d3;color:white}button.secondary{background:#e7edfb;color:#1c3c80}button:disabled{opacity:.6;cursor:wait}
-.output{background:#f1f5fb;border:1px solid #dbe3ef;border-radius:10px;padding:13px;min-height:58px;white-space:pre-wrap;overflow-wrap:anywhere}
-.status{min-height:22px;margin-top:12px;color:#2458a6;font-size:14px}.note{font-size:12px;color:#64748b;line-height:1.5;margin-top:18px}.footer{text-align:center;color:#bdcbe5;font-size:12px;margin:20px}
-</style></head>
-<body><main>
-<header class="hero"><div class="shield">🛡️</div><h1>AES Encryption &amp; Decryption</h1><p>Advanced Encryption Standard · AES-256-GCM</p></header>
+*{box-sizing:border-box}
+body{margin:0;padding:30px 15px;font-family:Arial;background:linear-gradient(135deg,#0b1025,#243b75);min-height:100vh}
+main{max-width:850px;margin:auto}
+.hero{text-align:center;color:white;margin-bottom:25px}
+.panel{background:white;padding:25px;border-radius:18px;box-shadow:0 15px 45px #0005}
+label{display:block;font-weight:bold;margin:15px 0 8px;color:#17233c}
+textarea,input{width:100%;padding:13px;border:1px solid #dbe3ef;border-radius:10px;font-size:15px}
+textarea{min-height:120px;resize:vertical}
+.buttons{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+button{border:0;border-radius:9px;padding:13px 20px;background:#2458d6;color:white;font-weight:bold;cursor:pointer}
+button:hover{background:#1743ad}
+.secondary{background:#edf1f8;color:#17233c}
+.output{background:#f1f5fb;border:1px solid #dbe3ef;border-radius:10px;padding:13px;min-height:58px;overflow-wrap:anywhere}
+.status{margin-top:12px;color:#2458a6;min-height:22px}
+.footer{text-align:center;color:white;margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+<h1>AES Encryption & Decryption</h1>
+<p>Advanced Encryption Standard - AES-256-GCM</p>
+</header>
+
 <section class="panel">
 <label for="plain">Enter your message</label>
 <textarea id="plain" placeholder="Type your message here..."></textarea>
-<div class="buttons"><button id="encrypt">Encrypt Message</button><button class="secondary" id="clear">Clear</button></div>
+
+<label for="password">Enter your password</label>
+<input id="password" type="password" placeholder="Enter password">
+
+<div class="buttons">
+<button id="encrypt">Encrypt Message</button>
+<button class="secondary" id="clear">Clear</button>
+</div>
+
 <label for="cipher">Encrypted message (Base64)</label>
 <textarea id="cipher" placeholder="Encrypted result will appear here..."></textarea>
-<div class="buttons"><button id="decrypt">Decrypt Message</button><button class="secondary" id="copy">Copy encrypted text</button></div>
-<label for="decrypted">Decrypted message</label>
+
+<div class="buttons">
+<button id="decrypt">Decrypt Message</button>
+<button class="secondary" id="copy">Copy encrypted text</button>
+</div>
+
+<label>Decrypted message</label>
 <div class="output" id="decrypted">Your original message will appear here.</div>
-<div class="status" id="status" role="status"></div>
-<p class="note">Educational project. AES-GCM provides confidentiality and integrity checking. Keep the AES key private; anyone with the key can decrypt messages. The built-in local key is for testing only. Set a private AES_KEY_BASE64 environment variable before public deployment.</p>
-</section><div class="footer">Information Security Project · AES Demonstration</div>
+
+<div class="status" id="status"></div>
+<p style="font-size:12px;color:#64748b">AES-256-GCM encryption. Keep your password private.</p>
+</section>
+
+<div class="footer">Information Security Project - AES Demonstration</div>
 </main>
+
 <script>
 const $ = id => document.getElementById(id);
-async function send(path, text) {
-  const response = await fetch(path, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Request failed.');
-  return data.result;
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+function base64(bytes){
+let binary="";
+bytes.forEach(b=>binary+=String.fromCharCode(b));
+return btoa(binary);
 }
-$('encrypt').addEventListener('click', async () => {
-  $('status').textContent = 'Encrypting...';
-  try { $('cipher').value = await send('/api/encrypt', $('plain').value); $('status').textContent = 'Encryption successful.'; }
-  catch(e) { $('status').textContent = e.message; }
-});
-$('decrypt').addEventListener('click', async () => {
-  $('status').textContent = 'Decrypting...';
-  try { $('decrypted').textContent = await send('/api/decrypt', $('cipher').value); $('status').textContent = 'Decryption successful.'; }
-  catch(e) { $('status').textContent = e.message; }
-});
-$('clear').addEventListener('click', () => { $('plain').value=''; $('cipher').value=''; $('decrypted').textContent='Your original message will appear here.'; $('status').textContent=''; });
-$('copy').addEventListener('click', async () => {
-  if (!$('cipher').value) { $('status').textContent='There is no encrypted text to copy.'; return; }
-  try { await navigator.clipboard.writeText($('cipher').value); $('status').textContent='Encrypted text copied.'; }
-  catch(e) { $('status').textContent='Copy was blocked by the browser; select and copy the text manually.'; }
-});
-</script></body></html>
+
+function unbase64(text){
+const binary=atob(text.trim());
+return Uint8Array.from(binary,c=>c.charCodeAt(0));
+}
+
+async function makeKey(password,salt){
+const material=await crypto.subtle.importKey(
+"raw",enc.encode(password),"PBKDF2",false,["deriveKey"]
+);
+return crypto.subtle.deriveKey({
+name:"PBKDF2",salt,iterations:250000,hash:"SHA-256"
+},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+
+$("encrypt").onclick=async()=>{
+try{
+const message=$("plain").value;
+const password=$("password").value;
+if(!message||!password)throw Error("Message aur password enter karein.");
+
+$("status").textContent="Encrypting...";
+
+const salt=crypto.getRandomValues(new Uint8Array(16));
+const iv=crypto.getRandomValues(new Uint8Array(12));
+const key=await makeKey(password,salt);
+
+const encrypted=await crypto.subtle.encrypt(
+{name:"AES-GCM",iv},key,enc.encode(message)
+);
+
+const result=new Uint8Array(28+encrypted.byteLength);
+result.set(salt,0);
+result.set(iv,16);
+result.set(new Uint8Array(encrypted),28);
+
+$("cipher").value=base64(result);
+$("decrypted").textContent="Your original message will appear here.";
+$("status").textContent="Encryption successful!";
+}catch(e){
+$("status").textContent=e.message;
+}
+};
+
+$("decrypt").onclick=async()=>{
+try{
+const password=$("password").value;
+const cipher=$("cipher").value;
+if(!password||!cipher)throw Error("Password aur encrypted text enter karein.");
+
+$("status").textContent="Decrypting...";
+const data=unbase64(cipher);
+if(data.length<45)throw Error("Invalid encrypted data.");
+
+const salt=data.slice(0,16);
+const iv=data.slice(16,28);
+const encrypted=data.slice(28);
+const key=await makeKey(password,salt);
+
+const decrypted=await crypto.subtle.decrypt(
+{name:"AES-GCM",iv},key,encrypted
+);
+
+$("decrypted").textContent=dec.decode(decrypted);
+$("status").textContent="Decryption successful!";
+}catch(e){
+$("status").textContent="Decryption failed. Check password or encrypted text.";
+}
+};
+
+$("clear").onclick=()=>{
+$("plain").value="";
+$("cipher").value="";
+$("password").value="";
+$("decrypted").textContent="Your original message will appear here.";
+$("status").textContent="";
+};
+
+$("copy").onclick=async()=>{
+try{
+if(!$("cipher").value)throw Error("No encrypted text to copy.");
+await navigator.clipboard.writeText($("cipher").value);
+$("status").textContent="Encrypted text copied!";
+}catch(e){
+$("status").textContent="Copy failed. Please copy manually.";
+}
+};
+</script>
+</body>
+</html>
+
+
+  
