@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AES Encryption & Decryption</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#101a35,#172b4d);color:#eef3ff;min-height:100vh;padding:28px 16px}
+main{max-width:850px;margin:0 auto}.hero{text-align:center;margin:24px 0 28px}.hero .shield{font-size:42px}.hero h1{margin:10px 0 8px;font-size:clamp(25px,5vw,38px)}.hero p{color:#bdcbe5;margin:0}
+.panel{background:#fff;color:#17233c;border-radius:18px;padding:24px;box-shadow:0 15px 45px #0005}
+label{display:block;font-weight:700;margin:14px 0 8px}textarea{width:100%;min-height:125px;resize:vertical;border:1px solid #cbd5e1;border-radius:10px;padding:13px;font:15px Arial;color:#17233c}
+.buttons{display:flex;gap:12px;flex-wrap:wrap;margin:15px 0}button{border:0;border-radius:9px;padding:12px 18px;font-weight:700;cursor:pointer;background:#2458d3;color:white}button.secondary{background:#e7edfb;color:#1c3c80}button:disabled{opacity:.6;cursor:wait}
+.output{background:#f1f5fb;border:1px solid #dbe3ef;border-radius:10px;padding:13px;min-height:58px;white-space:pre-wrap;overflow-wrap:anywhere}
+.status{min-height:22px;margin-top:12px;color:#2458a6;font-size:14px}.note{font-size:12px;color:#64748b;line-height:1.5;margin-top:18px}.footer{text-align:center;color:#bdcbe5;font-size:12px;margin:20px}
+</style></head>
+<body><main>
+<header class="hero"><div class="shield">🛡️</div><h1>AES Encryption &amp; Decryption</h1><p>Advanced Encryption Standard · AES-256-GCM</p></header>
+<section class="panel">
+<label for="plain">Enter your message</label>
+<textarea id="plain" placeholder="Type your message here..."></textarea>
+<div class="buttons"><button id="encrypt">Encrypt Message</button><button class="secondary" id="clear">Clear</button></div>
+<label for="cipher">Encrypted message (Base64)</label>
+<textarea id="cipher" placeholder="Encrypted result will appear here..."></textarea>
+<div class="buttons"><button id="decrypt">Decrypt Message</button><button class="secondary" id="copy">Copy encrypted text</button></div>
+<label for="decrypted">Decrypted message</label>
+<div class="output" id="decrypted">Your original message will appear here.</div>
+<div class="status" id="status" role="status"></div>
+<p class="note">Educational project. AES-GCM provides confidentiality and integrity checking. Keep the AES key private; anyone with the key can decrypt messages. The built-in local key is for testing only. Set a private AES_KEY_BASE64 environment variable before public deployment.</p>
+</section><div class="footer">Information Security Project · AES Demonstration</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+async function send(path, text) {
+  const response = await fetch(path, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Request failed.');
+  return data.result;
+}
+$('encrypt').addEventListener('click', async () => {
+  $('status').textContent = 'Encrypting...';
+  try { $('cipher').value = await send('/api/encrypt', $('plain').value); $('status').textContent = 'Encryption successful.'; }
+  catch(e) { $('status').textContent = e.message; }
+});
+$('decrypt').addEventListener('click', async () => {
+  $('status').textContent = 'Decrypting...';
+  try { $('decrypted').textContent = await send('/api/decrypt', $('cipher').value); $('status').textContent = 'Decryption successful.'; }
+  catch(e) { $('status').textContent = e.message; }
+});
+$('clear').addEventListener('click', () => { $('plain').value=''; $('cipher').value=''; $('decrypted').textContent='Your original message will appear here.'; $('status').textContent=''; });
+$('copy').addEventListener('click', async () => {
+  if (!$('cipher').value) { $('status').textContent='There is no encrypted text to copy.'; return; }
+  try { await navigator.clipboard.writeText($('cipher').value); $('status').textContent='Encrypted text copied.'; }
+  catch(e) { $('status').textContent='Copy was blocked by the browser; select and copy the text manually.'; }
+});
+</script></body></html>
